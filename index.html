@@ -39,6 +39,13 @@
   .t .pt { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
   .t .who { color: var(--gold); font-size: 13px; margin-top: 1px; }
   .item.seen .en { color: var(--muted); }
+  .where { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+  .where .lg { background: #fff; border-radius: 6px; height: 24px; padding: 3px 6px; display: inline-flex; align-items: center; }
+  .where .lg img { height: 18px; width: auto; max-width: 64px; display: block; }
+  .where .lg.rent { opacity: .75; }
+  .where .tag { font-size: 11px; color: var(--muted); }
+  .where .chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+  .item.seen .where { opacity: .6; }
   .empty { padding: 14px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 28px; }
   footer button { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 12px; }
@@ -105,6 +112,45 @@ const CATS = [
   ["Melhor Canção Original", [["Toy Story 5","“I Knew It, I Knew You”"],["La Bola Negra","“La Nieve”"],["Wildwood","“The Better Part of Bravery”"],["The Debut","“This City May Have Chewed Me Up (But It Hasn't Spit Me Out)”"],["The Odyssey","“When I'm Home”"],["Behemoth!","“Your God Is Sleeping”"]]]
 ];
 
+// Onde assistir no Brasil (conferido em 07/12/2026).
+// sub = assinatura · rent = aluguel/compra · cine = texto sobre cinema
+const LOGO = { netflix: "Netflix", primevideo: "Prime Video", disneyplus: "Disney+", hbomax: "HBO Max",
+  appletv: "Apple TV", googleplay: "Google Play", youtube: "YouTube" };
+const WHERE = {
+  "Possible Love": { sub: ["netflix"] },
+  "Project Hail Mary": { sub: ["primevideo"] },
+  "Obsession": { sub: ["primevideo"] },
+  "Toy Story 5": { sub: ["disneyplus"] },
+  "Backrooms": { sub: ["disneyplus"] },
+  "Spider-Man: Brand New Day": { sub: ["hbomax"], rent: ["primevideo", "appletv"] },
+  "The Drama": { sub: ["hbomax"] },
+  "The Odyssey": { rent: ["primevideo", "appletv", "googleplay", "youtube"], note: "+ Claro tv+" },
+  "The Invite": { rent: ["primevideo", "appletv", "googleplay", "youtube"] },
+  "Disclosure Day": { rent: ["primevideo", "appletv", "youtube"], note: "Prime Video incluso em 12/12 (a confirmar)" },
+  "Michael": { rent: ["primevideo"] },
+  "Coyote Vs. Acme": { rent: ["primevideo", "appletv", "googleplay", "youtube"] },
+  "Godzilla Minus Zero": { cine: "Em cartaz" },
+  "Wild Horse Nine": { cine: "Em cartaz" },
+  "I Play Rocky": { cine: "Em cartaz" },
+  "Dune: Part Three": { cine: "Cinema 17/12" },
+  "La Bola Negra": { cine: "Cinema 14/01" },
+  "All of a Sudden": { cine: "Cinema 21/01" },
+  "Artificial": { cine: "Cinema 21/01" },
+  "The Debut": { cine: "Cinema 28/01" },
+  "Fjord": { cine: "Cinema 04/02" },
+  "Club Kid": { cine: "Cinema 04/02" }
+};
+const logo = (k, cls) => `<span class="lg ${cls}" title="${LOGO[k]}"><img src="logos/${k}.svg" alt="${LOGO[k]}"></span>`;
+function whereHtml(f) {
+  const w = WHERE[f]; if (!w) return "";
+  let h = "";
+  if (w.sub) h += w.sub.map(k => logo(k, "")).join("");
+  if (w.rent) h += (w.sub ? `<span class="tag">· também alugar:</span>` : `<span class="tag">alugar/comprar:</span>`) + w.rent.map(k => logo(k, "rent")).join("");
+  if (w.cine) h += `<span class="chip">🎬 ${esc(w.cine)}</span>`;
+  if (w.note) h += `<span class="tag">${esc(w.note)}</span>`;
+  return `<div class="where">${h}</div>`;
+}
+
 const KEY = "globo-ouro-2027:vistos";
 let seen = new Set();
 try { seen = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
@@ -139,7 +185,7 @@ function render() {
       el.className = "item" + (seen.has(f) ? " seen" : "");
       el.innerHTML = `<span class="box"></span><div class="t"><div class="en">${esc(f)}</div>` +
         (PT[f] && PT[f] !== f ? `<div class="pt">${esc(PT[f])}</div>` : "") +
-        (extra ? `<div class="who">${esc(extra)}</div>` : "") + `</div>`;
+        (extra ? `<div class="who">${esc(extra)}</div>` : "") + whereHtml(f) + `</div>`;
       el.addEventListener("click", () => { seen.has(f) ? seen.delete(f) : seen.add(f); save(); render(); });
       d.appendChild(el);
     });
